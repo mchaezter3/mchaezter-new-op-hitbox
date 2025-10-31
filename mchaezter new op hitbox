@@ -1,0 +1,380 @@
+--[[  
+🌀 Mchaezter Hub
+Lets user choose Mobile or PC version of the Hitbox Expander + Grab System + Sit + Guides
+Updated: PC version Sit Key can be changed anytime by clicking the label.
+--]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- === Helper to clear GUI ===
+local function clearGUI()
+	for _, gui in pairs(PlayerGui:GetChildren()) do
+		if gui.Name:match("^Mchaezter_") then
+			gui:Destroy()
+		end
+	end
+end
+
+-- === MAIN HUB ===
+local function createMainHub()
+	clearGUI()
+
+	local hub = Instance.new("ScreenGui", PlayerGui)
+	hub.Name = "Mchaezter_Hub"
+	hub.ResetOnSpawn = false
+
+	local frame = Instance.new("Frame", hub)
+	frame.Size = UDim2.new(0, 300, 0, 250)
+	frame.Position = UDim2.new(0.5, -150, 0.5, -125)
+	frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+	frame.BorderSizePixel = 0
+	frame.Active = true
+	frame.Draggable = true
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 15)
+
+	local title = Instance.new("TextLabel", frame)
+	title.Size = UDim2.new(1, 0, 0, 50)
+	title.BackgroundTransparency = 1
+	title.Text = "🌀 Mchaezter Hub"
+	title.Font = Enum.Font.SourceSansBold
+	title.TextSize = 28
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+	local info = Instance.new("TextLabel", frame)
+	info.Size = UDim2.new(1, 0, 0, 30)
+	info.Position = UDim2.new(0, 0, 0, 55)
+	info.BackgroundTransparency = 1
+	info.Text = "Choose your version:"
+	info.Font = Enum.Font.SourceSans
+	info.TextSize = 20
+	info.TextColor3 = Color3.fromRGB(200, 200, 200)
+
+	local function makeButton(name, y, color)
+		local btn = Instance.new("TextButton", frame)
+		btn.Size = UDim2.new(0.8, 0, 0, 45)
+		btn.Position = UDim2.new(0.1, 0, 0, y)
+		btn.BackgroundColor3 = color
+		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		btn.Font = Enum.Font.SourceSansBold
+		btn.TextScaled = true
+		btn.Text = name
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+		return btn
+	end
+
+	local pcBtn = makeButton("PC Version", 90, Color3.fromRGB(0, 140, 255))
+	local mobileBtn = makeButton("Mobile Version", 145, Color3.fromRGB(0, 200, 100))
+	local guideBtn = makeButton("Mchaezter Guides", 200, Color3.fromRGB(200, 150, 0))
+
+	pcBtn.MouseButton1Click:Connect(function()
+		clearGUI()
+		loadPCVersion()
+	end)
+
+	mobileBtn.MouseButton1Click:Connect(function()
+		clearGUI()
+		loadMobileVersion()
+	end)
+
+	guideBtn.MouseButton1Click:Connect(function()
+		clearGUI()
+		loadGuides()
+	end)
+end
+
+-- === PC VERSION ===
+function loadPCVersion()
+	local gui = Instance.new("ScreenGui", PlayerGui)
+	gui.Name = "Mchaezter_PC"
+	gui.ResetOnSpawn = false
+
+	local indicator = Instance.new("Frame", gui)
+	indicator.Size = UDim2.new(0, 25, 0, 25)
+	indicator.Position = UDim2.new(1, -35, 0, 25)
+	indicator.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+	indicator.BorderSizePixel = 0
+	Instance.new("UICorner", indicator).CornerRadius = UDim.new(1, 0)
+
+	local label = Instance.new("TextLabel", gui)
+	label.Size = UDim2.new(0, 300, 0, 20)
+	label.Position = UDim2.new(1, -310, 0, 55)
+	label.BackgroundTransparency = 1
+	label.Text = "Press T = Toggle Hitbox | 1 = Grab"
+	label.Font = Enum.Font.SourceSansBold
+	label.TextSize = 18
+	label.TextColor3 = Color3.fromRGB(255, 255, 255)
+	label.TextXAlignment = Enum.TextXAlignment.Right
+
+	-- Clickable Sit Key Label
+	local sitDisplay = Instance.new("TextButton", gui)
+	sitDisplay.Size = UDim2.new(0, 300, 0, 25)
+	sitDisplay.Position = UDim2.new(1, -310, 0, 80)
+	sitDisplay.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+	sitDisplay.BackgroundTransparency = 0.4
+	sitDisplay.BorderSizePixel = 0
+	sitDisplay.Font = Enum.Font.SourceSansBold
+	sitDisplay.TextSize = 18
+	sitDisplay.TextColor3 = Color3.fromRGB(255, 255, 255)
+	sitDisplay.Text = "Press any key to set Sit Key"
+	sitDisplay.TextXAlignment = Enum.TextXAlignment.Right
+	Instance.new("UICorner", sitDisplay).CornerRadius = UDim.new(0, 8)
+
+	local sitKey = nil
+	local settingKey = true
+
+	_G.HeadSize = 6
+	_G.Disabled = false
+
+	-- === Hitbox Expander ===
+	local function applyHitbox()
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				local root = plr.Character.HumanoidRootPart
+				if not _G.Disabled then
+					root.Size = Vector3.new(_G.HeadSize, _G.HeadSize, _G.HeadSize)
+					root.Transparency = 1
+					root.CanCollide = false
+				else
+					root.Size = Vector3.new(2, 2, 1)
+					root.Transparency = 1
+					root.CanCollide = true
+				end
+			end
+		end
+	end
+
+	-- === Grab System ===
+	local GrabEvent = ReplicatedStorage:WaitForChild("Events"):WaitForChild("Grab")
+
+	local function getNearestPlayer()
+		local char = LocalPlayer.Character
+		if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+		local root = char.HumanoidRootPart
+		local nearest, minDist = nil, math.huge
+		for _, plr in pairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				local dist = (root.Position - plr.Character.HumanoidRootPart.Position).Magnitude
+				if dist < minDist and dist < 10 then
+					minDist = dist
+					nearest = plr
+				end
+			end
+		end
+		return nearest
+	end
+
+	local function performGrab()
+		local target = getNearestPlayer()
+		if target and target.Character and target.Character:FindFirstChild("Head") then
+			local head = target.Character.Head
+			local args = { head, "Grab", head.Position, head.CFrame }
+			GrabEvent:FireServer(unpack(args))
+		end
+	end
+
+	local function performSit()
+		local char = LocalPlayer.Character
+		if char and char:FindFirstChildOfClass("Humanoid") then
+			char:FindFirstChildOfClass("Humanoid").Sit = true
+		end
+	end
+
+	-- Rebindable Sit Key
+	sitDisplay.MouseButton1Click:Connect(function()
+		settingKey = true
+		sitDisplay.Text = "Press any key to set Sit Key"
+	end)
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then return end
+
+		-- Rebinding mode
+		if settingKey then
+			if input.KeyCode ~= Enum.KeyCode.Unknown then
+				sitKey = input.KeyCode
+				settingKey = false
+				sitDisplay.Text = string.upper(sitKey.Name) .. " to Sit:"
+			end
+			return
+		end
+
+		-- Toggle Hitbox
+		if input.KeyCode == Enum.KeyCode.T then
+			_G.Disabled = not _G.Disabled
+			indicator.BackgroundColor3 = _G.Disabled and Color3.fromRGB(255, 0, 0) or Color3.fromRGB(0, 255, 0)
+
+		-- Grab
+		elseif input.KeyCode == Enum.KeyCode.One then
+			performGrab()
+
+		-- Sit
+		elseif sitKey and input.KeyCode == sitKey then
+			performSit()
+		end
+	end)
+
+	RunService.RenderStepped:Connect(applyHitbox)
+end
+
+-- === MOBILE VERSION ===
+function loadMobileVersion()
+	local gui = Instance.new("ScreenGui", PlayerGui)
+	gui.Name = "Mchaezter_Mobile"
+	gui.ResetOnSpawn = false
+
+	local indicator = Instance.new("Frame", gui)
+	indicator.Size = UDim2.new(0, 25, 0, 25)
+	indicator.Position = UDim2.new(1, -35, 0, 10)
+	indicator.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+	indicator.BorderSizePixel = 0
+	Instance.new("UICorner", indicator).CornerRadius = UDim.new(1, 0)
+
+	local toggleBtn = Instance.new("TextButton", gui)
+	toggleBtn.Size = UDim2.new(0, 140, 0, 55)
+	toggleBtn.Position = UDim2.new(1, -160, 0, 50)
+	toggleBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+	toggleBtn.Text = "Hitbox: ON"
+	toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	toggleBtn.Font = Enum.Font.SourceSansBold
+	toggleBtn.TextScaled = true
+	Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 10)
+
+	local sitBtn = Instance.new("TextButton", gui)
+	sitBtn.Size = UDim2.new(0, 100, 0, 50)
+	sitBtn.Position = UDim2.new(1, -275, 0, 115)
+	sitBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 200)
+	sitBtn.Text = "Sit"
+	sitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	sitBtn.Font = Enum.Font.SourceSansBold
+	sitBtn.TextScaled = true
+	Instance.new("UICorner", sitBtn).CornerRadius = UDim.new(0, 10)
+
+	local grabBtn = Instance.new("TextButton", gui)
+	grabBtn.Size = UDim2.new(0, 100, 0, 50)
+	grabBtn.Position = UDim2.new(1, -160, 0, 115)
+	grabBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	grabBtn.Text = "Grab"
+	grabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	grabBtn.Font = Enum.Font.SourceSansBold
+	grabBtn.TextScaled = true
+	Instance.new("UICorner", grabBtn).CornerRadius = UDim.new(0, 10)
+
+	local function performSit()
+		local char = LocalPlayer.Character
+		if char and char:FindFirstChildOfClass("Humanoid") then
+			char:FindFirstChildOfClass("Humanoid").Sit = true
+		end
+	end
+
+	local GrabEvent = ReplicatedStorage:WaitForChild("Events"):WaitForChild("Grab")
+
+	local function getNearestPlayer()
+		local char = LocalPlayer.Character
+		if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+		local root = char.HumanoidRootPart
+		local nearest, minDist = nil, math.huge
+		for _, plr in pairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				local dist = (root.Position - plr.Character.HumanoidRootPart.Position).Magnitude
+				if dist < minDist and dist < 10 then
+					minDist = dist
+					nearest = plr
+				end
+			end
+		end
+		return nearest
+	end
+
+	local function performGrab()
+		local target = getNearestPlayer()
+		if target and target.Character and target.Character:FindFirstChild("Head") then
+			local head = target.Character.Head
+			local args = { head, "Grab", head.Position, head.CFrame }
+			GrabEvent:FireServer(unpack(args))
+		end
+	end
+
+	local hitboxOn = true
+	toggleBtn.MouseButton1Click:Connect(function()
+		hitboxOn = not hitboxOn
+		toggleBtn.Text = "Hitbox: " .. (hitboxOn and "ON" or "OFF")
+	end)
+
+	sitBtn.MouseButton1Click:Connect(performSit)
+	grabBtn.MouseButton1Click:Connect(performGrab)
+end
+
+-- === GUIDES ===
+function loadGuides()
+	local gui = Instance.new("ScreenGui", PlayerGui)
+	gui.Name = "Mchaezter_Guides"
+	gui.ResetOnSpawn = false
+
+	local frame = Instance.new("Frame", gui)
+	frame.Size = UDim2.new(0, 500, 0, 400)
+	frame.Position = UDim2.new(0.5, -250, 0.5, -200)
+	frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+	frame.BorderSizePixel = 0
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 15)
+
+	local title = Instance.new("TextLabel", frame)
+	title.Size = UDim2.new(1, 0, 0, 40)
+	title.BackgroundTransparency = 1
+	title.Text = "🌀 Mchaezter Guides"
+	title.Font = Enum.Font.SourceSansBold
+	title.TextSize = 28
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+	local guideText = [[
+Make sure your item is on carry/rope before using Grab!
+Or you end up grabbing them with item.
+
+PC GUIDES:
+- Press 1 to grab.
+- To toggle hitbox, press (T).
+- You can assign any alphabet key to Sit by clicking the Sit box.
+
+MOBILE GUIDES:
+- Hitbox button ON/OFF is for hitbox.
+- Sit button is to sit.
+- Grab button is to grab the nearest player.
+
+That's all! Have a nice day!
+Enjoy using it.
+]]
+
+	local guideLabel = Instance.new("TextLabel", frame)
+	guideLabel.Size = UDim2.new(1, -20, 1, -70)
+	guideLabel.Position = UDim2.new(0, 10, 0, 50)
+	guideLabel.BackgroundTransparency = 1
+	guideLabel.Text = guideText
+	guideLabel.Font = Enum.Font.SourceSans
+	guideLabel.TextSize = 18
+	guideLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	guideLabel.TextWrapped = true
+	guideLabel.TextYAlignment = Enum.TextYAlignment.Top
+
+	local backBtn = Instance.new("TextButton", frame)
+	backBtn.Size = UDim2.new(0, 100, 0, 35)
+	backBtn.Position = UDim2.new(0, 10, 0, 350)
+	backBtn.Text = "Back"
+	backBtn.Font = Enum.Font.SourceSansBold
+	backBtn.TextSize = 20
+	backBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	backBtn.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+	Instance.new("UICorner", backBtn).CornerRadius = UDim.new(0, 8)
+
+	backBtn.MouseButton1Click:Connect(function()
+		clearGUI()
+		createMainHub()
+	end)
+end
+
+-- Start Hub
+createMainHub()
